@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart Reservation Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1, h2, p { margin: 0 0 12px; }
+    .card { border: 1px solid #ccc; padding: 16px; margin-bottom: 16px; }
+    label { display: block; margin-top: 10px; }
+    input, button { width: 100%; box-sizing: border-box; padding: 8px; margin-top: 6px; }
+    button { cursor: pointer; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    pre { background: #f4f4f4; padding: 12px; white-space: pre-wrap; min-height: 180px; }
+  </style>
+</head>
+<body>
+<h1>Test chức năng giỏ hàng tạm</h1>
+<div class="card">
+  <h2>Reserve giỏ hàng</h2>
+  <label>Customer Ref
+    <input id="customerRef" value="customer-demo">
+  </label>
+  <label>Product ID
+    <input id="reserveProductId" type="number" placeholder="Nhập product id">
+  </label>
+  <label>Số lượng
+    <input id="reserveQuantity" type="number" value="1" min="1">
+  </label>
+  <button onclick="createReservation()">Tạo reservation</button>
+</div>
+
+<div class="card">
+  <h2>Checkout / Cancel / Xem chi tiết</h2>
+  <label>Reservation ID
+    <input id="reservationId" type="number" placeholder="Nhập reservation id">
+  </label>
+  <div class="row">
+    <button onclick="checkout()">Checkout</button>
+    <button onclick="cancelReservation()">Cancel</button>
+  </div>
+  <button style="margin-top:10px;" onclick="loadReservation()">Xem chi tiết reservation</button>
+</div>
+
+<div class="card">
+  <h2>Kết quả</h2>
+  <pre id="output">Sẵn sàng...</pre>
+</div>
+
+<script>
+  const output = document.getElementById('output');
+
+  function show(data) {
+    output.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  }
+
+  async function request(url, options = {}) {
+    const response = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options
+    });
+
+    const text = await response.text();
+    let body;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch (e) {
+      body = text;
+    }
+
+    if (!response.ok) {
+      throw body || { status: response.status, message: response.statusText };
+    }
+
+    return body;
+  }
+
+  async function createReservation() {
+    try {
+      const payload = {
+        customerRef: document.getElementById('customerRef').value,
+        items: [
+          {
+            productId: Number(document.getElementById('reserveProductId').value),
+            quantity: Number(document.getElementById('reserveQuantity').value)
+          }
+        ]
+      };
+      const data = await request('/api/reservations', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      document.getElementById('reservationId').value = data.reservationId;
+      show(data);
+    } catch (e) {
+      show(e);
+    }
+  }
+
+  async function checkout() {
+    try {
+      const id = document.getElementById('reservationId').value;
+      const data = await request(`/api/reservations/${id}/checkout`, { method: 'POST' });
+      show(data);
+    } catch (e) {
+      show(e);
+    }
+  }
+
+  async function cancelReservation() {
+    try {
+      const id = document.getElementById('reservationId').value;
+      const data = await request(`/api/reservations/${id}/cancel`, { method: 'POST' });
+      show(data);
+    } catch (e) {
+      show(e);
+    }
+  }
+
+  async function loadReservation() {
+    try {
+      const id = document.getElementById('reservationId').value;
+      const data = await request(`/api/reservations/${id}`);
+      show(data);
+    } catch (e) {
+      show(e);
+    }
+  }
+</script>
+</body>
+</html>
+
